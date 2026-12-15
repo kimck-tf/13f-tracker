@@ -70,6 +70,16 @@ def test_parse_information_table_put_call():
     assert coke["put_call"] == "Put"
 
 
+def test_parse_information_table_uppercases_cusip():
+    # Akre는 KKR을 소문자 '48251w104'로 보고했다 — 그대로 두면 OpenFIGI 매핑이 실패하고
+    # 같은 종목이 대문자 CUSIP과 별개 종목으로 집계된다
+    xml_bytes = (FIXTURES / "info_table_new_unit.xml").read_bytes().replace(
+        b"<cusip>037833100</cusip>", b"<cusip>48251w104</cusip>"
+    )
+    rows = parse_information_table(xml_bytes, filed_at=date(2024, 5, 15))
+    assert rows[0]["cusip"] == "48251W104"
+
+
 def test_parse_information_table_new_unit():
     xml_bytes = (FIXTURES / "info_table_new_unit.xml").read_bytes()
     rows = parse_information_table(xml_bytes, filed_at=date(2023, 2, 14))

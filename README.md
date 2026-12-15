@@ -102,11 +102,11 @@ print(c.execute('''
 
 - [x] 2026Q3 반영·규칙 보완·재스윕 (2026-11-17) — 13명의 2026Q3 13F 수집 (151 filings / 14,441 holdings / 1,864 price tickers, 가격 2026-11-16까지). 규칙 보완: 매니저 자신의 회사 지분 제외(`config/scoring.toml [affiliated_holdings]`), 2분기 이상 뒤처진 13F 제외, 발행사 대표 클래스 유지, 백테스트 시작일을 첫 13F 공개일로, SPY의 최대 낙폭·Sharpe 저장·표시, 그때그때의 목표를 쌓는 `target_log`(`thirteen-f record-targets`). 79개 설정 재스윕과 판정은 `docs/backtest-resweep-2026-11.md` — ConsensusTopK(3,10)은 Calmar 1위지만 이웃 설정보다 유독 높은 봉우리로 판정했다. 같은 날 기본값을 교체 후보 (3,15)로 바꿨다가, 네 지표가 모두 (3,10)보다 낮아 사용자 결정으로 되돌렸다
 
-**unit 303 passed · integration 3 passed + 1 skipped** (2026-11-17) (collect e2e는 로컬 VCR 카세트를 `RECORD_VCR=1`로 녹화해야 실행). (Frontend SPA는 단위 테스트 X — `thirteen-f serve` 후 브라우저 navigate 검증; LLM은 httpx mock + structured JSON schema 검증; Quarto는 사용자 CLI 설치 후 검증)
+**unit 304 passed · integration 3 passed + 1 skipped** (2026-12-15) (collect e2e는 로컬 VCR 카세트를 `RECORD_VCR=1`로 녹화해야 실행). (Frontend SPA는 단위 테스트 X — `thirteen-f serve` 후 브라우저 navigate 검증; LLM은 httpx mock + structured JSON schema 검증; Quarto는 사용자 CLI 설치 후 검증)
 
 **CI**: GitHub Actions — `ruff check src tests scripts` + unit 테스트 (Python 3.12·3.14, `.github/workflows/ci.yml`). integration은 네트워크·VCR 때문에 제외.
 
-## Backtest Snapshot (2024-05-13 ~ 2026-11-16, cost_bps=10, 2026-11-17 실행)
+## Backtest Snapshot (2024-05-13 ~ 2026-11-16, cost_bps=10, 2026-12-15 실행)
 
 기본 8전략의 최신 run이다. 구간은 첫 13F 공개일(2024-05-13)부터 가격 마지막 날(2026-11-16)까지 631영업일이고, SPY도 같은 구간의 값이다. 파라미터는 2026-09 탐색(`docs/backtest-optimization-2026-09.md`)에서 고른 값 그대로이며 MultiManager만 13F를 그만 낸 Burry를 뺐다.
 
@@ -117,8 +117,8 @@ print(c.execute('''
 | SingleManagerClone(Buffett) | 17.08% | 20.50% | 1.06 | 0.83 | +0.69%p |
 | SingleManagerClone(Druckenmiller) | 25.33% | 26.12% | 1.05 | 0.97 | +8.94%p |
 | **ConsensusTopK(3, 10)** — Calmar 1위 | **25.29%** | **14.83%** | 1.38 | **1.71** | +8.90%p |
-| ScoreTopK(40) | 20.76% | 19.02% | 1.22 | 1.09 | +4.36%p |
-| ConvictionFollow(3) | 21.10% | 18.39% | 1.24 | 1.15 | +4.71%p |
+| ScoreTopK(40) | 20.84% | 19.02% | 1.23 | 1.10 | +4.45%p |
+| ConvictionFollow(3) | 20.91% | 19.08% | 1.21 | 1.10 | +4.52%p |
 | NewBuyOnly(2, 15) | 3.86% | 31.79% | 0.28 | 0.12 | −12.53%p |
 | Ensemble(ConsensusTopK(3,10) 0.5 / ConsensusTopK(2,15) 0.5) | 21.34% | 14.93% | 1.25 | 1.43 | +4.95%p |
 | MultiManager(Dalio·Druckenmiller·Tepper, 20) | 16.93% | 25.56% | 0.74 | 0.66 | +0.53%p |
@@ -129,7 +129,7 @@ print(c.execute('''
 ### ⚠️ 해석 주의사항
 
 1. **이전 스냅샷의 `SingleManagerClone(Buffett)` CAGR 0%는 데이터 한계가 아니라 수집 버그였다**
-   Berkshire 제출물의 information table 파일명(`56757.xml` 같은 숫자 이름)을 찾지 못해 보유내역이 전부 빠졌고, 2025Q1은 NEW HOLDINGS 정정(4종목)이 원본(110건)을 가렸다. 2026-09에 수정했다. 같은 때 외국 소재 미국 상장사(Chubb·Accenture·Linde 등 CINS 코드 130종목)가 매핑되지 않던 버그를 고치고 매니저 명단(Klarman·Einhorn·Pabrai CIK, Greenblatt 제외, Ackman 법인 변경)을 바로잡아, 2026-05 스냅샷과 대부분의 전략 수치가 달라졌다.
+   Berkshire 제출물의 information table 파일명(`56757.xml` 같은 숫자 이름)을 찾지 못해 보유내역이 전부 빠졌고, 2025Q1은 NEW HOLDINGS 정정(4종목)이 원본(110건)을 가렸다. 2026-09에 수정했다. 같은 때 외국 소재 미국 상장사(Chubb·Accenture·Linde 등 CINS 코드 130종목)가 매핑되지 않던 버그를 고치고 매니저 명단(Klarman·Einhorn·Pabrai CIK, Greenblatt 제외, Ackman 법인 변경)을 바로잡아, 2026-05 스냅샷과 대부분의 전략 수치가 달라졌다. 2026-12-15에는 Akre가 소문자로 보고한 KKR CUSIP(`48251w104`)이 매핑되지 않아 2024Q1~2026Q3 내내 Akre 13F의 최대 13.2%가 빠지고 KKR이 별개 종목으로 집계되던 것을 고쳤다 — ScoreTopK·ConvictionFollow 수치만 바뀌었다.
 
 2. **`NewBuyOnly`는 추천하지 않는다** — 2명 이상 신규매수 후보가 분기당 1~8종목뿐이라 NVDA 100%(2025-07), AER 100%(2026-04) 같은 단일 종목 분기가 있고, 성과가 종목 두세 개에 달려 있다(지금 CAGR 3.86%·MDD 31.79%, 재스윕 12칸의 Calmar가 모두 SPY 아래). 화면 비교용으로만 남겼다. 편도 10bp 거래비용 가정은 어느 전략이든 단순하고 slippage·세금·차입 제한 미반영.
 

@@ -64,7 +64,8 @@ def parse_information_table(xml_bytes: bytes, filed_at: date) -> list[dict[str, 
             {
                 "name_of_issuer": _child_text(info, "nameOfIssuer") or "",
                 "title_of_class": (_child_text(info, "titleOfClass") or "").strip() or "",
-                "cusip": (_child_text(info, "cusip") or "").strip(),
+                # 소문자로 보고하는 필러가 있다 (Akre의 KKR '48251w104')
+                "cusip": (_child_text(info, "cusip") or "").strip().upper(),
                 "value_usd": normalize_value(value_str, filed_at),
                 "shares": shares,
                 "share_type": stype,

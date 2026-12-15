@@ -41,7 +41,7 @@ uv run thirteen-f serve                     # http://127.0.0.1:8765, 장시간 �
 uv run thirteen-f report --latest --open    # Quarto CLI + `uv sync --extra report` 필요 → reports/output/_latest/
 uv run thirteen-f update                    # collect(DB 최소 분기부터, --start로 변경) → analyze → record-targets → backtest --all → export → report, --skip-* 로 제외
 
-uv run pytest tests/unit                    # 회귀 기준: 303건, 약 45초, 네트워크 불필요
+uv run pytest tests/unit                    # 회귀 기준: 304건, 약 45초, 네트워크 불필요
 uv run pytest tests/unit/web/test_server.py::test_root_serves_static_index_html   # 단일 테스트
 uv run pytest tests/unit -k consensus       # 키워드 필터
 uv run pytest tests/integration             # 4건 (= -m integration), collect e2e는 VCR 카세트가 없으면 skip
@@ -78,7 +78,7 @@ DuckDB ─ export ─▶ web/data/*.json ─ serve(FastAPI) ─▶ SPA(web/stati
 - **value 단위** (Spec §5.3): `holdings.value_usd`는 항상 달러. `filed_at < 2023-01-03` 필링은 천 달러로 보고돼 ×1000 한다 (`collect/parser.py:normalize_value`). 그 뒤에도 천 달러로 낸 필링(Baupost·Duquesne 전 분기, Himalaya 2024Q1)은 collect 마지막 단계 `collect/value_units.py`가 분기말 종가 대비 `value_usd / shares` 중앙값(< 0.01)으로 찾아 ×1000 한다.
 - **holdings PK** `(accession_no, cusip, title_of_class, put_call)`: 뒤 두 컬럼은 `NOT NULL DEFAULT ''` — NULL이 들어가면 PK 중복 검사가 동작하지 않는다. 같은 PK로 분할 보고된 행은 적재 전에 합산한다 (`upsert_holdings`).
 - **점수 가중치** (Spec §6.1): `config/scoring.toml [weights]` 합이 1.0(±0.01)이 아니면 `load_weights`가 예외를 낸다. 기본값 consensus 0.30, conviction 0.30, continuity 0.20, cloning_quality 0.20.
-- **CUSIP → ticker** (Spec §5.1 1e): 첫 글자가 알파벳인 CINS 코드(외국 소재 미국 상장사, 예: Chubb)는 `ID_CUSIP`이 아니라 `ID_CINS`로 조회해야 찾는다. OpenFIGI 결과 중 US primary 거래소 코드(`cusip_mapper.US_PRIMARY_EXCH_CODES`)만 채택하고 `/`·`.`은 `-`로 바꾼다 (yfinance 표기). 매핑 실패는 `ticker = NULL`로 두고 전략에서 제외한다.
+- **CUSIP → ticker** (Spec §5.1 1e): 첫 글자가 알파벳인 CINS 코드(외국 소재 미국 상장사, 예: Chubb)는 `ID_CUSIP`이 아니라 `ID_CINS`로 조회해야 찾는다. OpenFIGI 결과 중 US primary 거래소 코드(`cusip_mapper.US_PRIMARY_EXCH_CODES`)만 채택하고 `/`·`.`은 `-`로 바꾼다 (yfinance 표기). 매핑 실패는 `ticker = NULL`로 두고 전략에서 제외한다. CUSIP은 파싱할 때 대문자로 바꾼다 (`collect/parser.py`) — Akre는 KKR을 `48251w104`로 보고해, 그대로 두면 매핑이 실패하고 같은 종목이 따로 집계된다.
 - **집계 전략의 종목 단위**: ConsensusTopK·ScoreTopK·NewBuyOnly·ConvictionFollow·MultiManager는 `is_etf` 종목을 빼고 발행사(CUSIP 앞 6자리)당 한 클래스만 쓴다 — 대표는 보통주이고 워런트·권리(13F 표기 `*W EXP …`, `strategy.NON_COMMON_CUSIPS_SQL`)는 뒤로 미루며, ConvictionFollow는 거장 사이에서도 합친다. 풋옵션은 보유로 세지 않는다 (`analyze/diff.py`·MultiManager·복제). 두 규칙은 순위·`LIMIT` 전에 적용한다 (`tests/unit/backtest/test_score_top_k.py`·`test_other_strategies.py`·`test_multi_manager.py`). 복제(SingleManagerClone)는 거장 보유 그대로.
 - **대표 클래스 유지**: ConsensusTopK·ScoreTopK·NewBuyOnly는 한번 고른 대표 클래스를 그 클래스를 든 거장이 남아 있는 동안 바꾸지 않는다 (`strategy.ISSUER_CLASS_CANDIDATES_SQL`·`ISSUER_CLASS_ORDER_SQL`). 분기마다 `total_score`가 높은 클래스로 바꾸면 GOOG↔GOOGL처럼 같은 회사를 팔고 다시 산다. 발행사의 순위는 대표 클래스가 아니라 클래스 중 최고 `total_score`로 매긴다 — 대표 클래스 점수로 매기면 종목 선택이 달라진다.
 - **자기 회사·관계사 지분**: `config/scoring.toml [affiliated_holdings]`(매니저 label → CUSIP)의 보유는 `analyze/diff.py`가 시그널에서 빼고 비중의 분모에도 넣지 않는다. 넣으면 그 매니저의 나머지 종목 conviction이 눌린다 (Ackman 2026Q3: Pershing Square Inc가 13F의 33.5%). `holdings`를 직접 읽는 MultiManager·복제와 SPA 보유 화면은 13F 그대로다.
